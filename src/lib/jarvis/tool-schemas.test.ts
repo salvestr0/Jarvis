@@ -32,6 +32,20 @@ test('required fields all exist in properties', () => {
   }
 })
 
+test('monthly transaction pagination is optional, bounded, and exposed in the existing tool', () => {
+  const tool = TOOL_SCHEMAS.find((t) => t.name === 'get_month_transactions')!
+  assert.deepEqual(tool.input_schema.properties.offset, {
+    type: 'integer', minimum: 0, maximum: 2147483547,
+    description: 'Zero-based row offset. Omit for 0; use next_offset until has_more is false.',
+  })
+  assert.deepEqual(tool.input_schema.properties.limit, {
+    type: 'integer', minimum: 1, maximum: 100,
+    description: 'Page size. Omit for 50; maximum 100.',
+  })
+  assert.equal(tool.input_schema.required, undefined)
+  assert.match(tool.description, /has_more/)
+})
+
 test('money amounts are strings, never numbers — parseMoney owns validation', () => {
   const log = TOOL_SCHEMAS.find((t) => t.name === 'log_transaction')
   assert.ok(log)

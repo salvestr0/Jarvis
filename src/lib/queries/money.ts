@@ -159,6 +159,57 @@ export async function getTransactionsForMonth(
   }))
 }
 
+/** A bounded read for MCP; unlike the UI read, never infer totals from a capped body. */
+export async function getTransactionsPageForMonth(
+  month: string,
+  input: { offset?: unknown; limit?: unknown },
+  db: Db
+): Promise<{ rows: TransactionRow[]; totalCount: number; offset: number; limit: number }> {
+  const offset = input.offset === undefined ? 0 : input.offset
+  const limit = input.limit === undefined ? 50 : input.limit
+  // Keep the inclusive range endpoint inside PostgREST's signed integer range.
+  if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0 || offset > 2147483547)
+    throw new Error('offset must be an integer between 0 and 2147483547.')
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 100)
+    throw new Error('limit must be an integer between 1 and 100.')
+
+  const { data, error, count } = await db.client
+    .from('transactions')
+    .select(
+      'id, occurred_on, direction, amount_cents, currency, category_id, account_id, note, categories(name), accounts(name)',
+      { count: 'exact' }
+    )
+    .eq('user_id', db.userId)
+    .gte('occurred_on', monthStart(month))
+    .lt('occurred_on', monthEndExclusive(month))
+    .order('occurred_on', { ascending: false })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(offset, offset + limit - 1)
+
+  if (error) throw new Error(`Could not load transactions: ${error.message}`)
+  if (
+    count === null || !Number.isSafeInteger(count) || count < 0 || !Array.isArray(data) ||
+    data.length > limit || (offset + data.length > count && data.length > 0) ||
+    (data.length === 0 && offset < count)
+  )
+    throw new Error('Could not verify transaction page or exact count; do not treat this as an empty month.')
+
+  const rows = (data as unknown as RawTransaction[]).map((t) => ({
+    id: t.id,
+    occurred_on: t.occurred_on,
+    direction: t.direction,
+    amount_cents: t.amount_cents,
+    currency: t.currency,
+    category_id: t.category_id,
+    account_id: t.account_id,
+    note: t.note,
+    category_name: t.categories?.name ?? null,
+    account_name: t.accounts?.name ?? null,
+  }))
+  return { rows, totalCount: count, offset, limit }
+}
+
 /**
  * Totals for a month.
  *
