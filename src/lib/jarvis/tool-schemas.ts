@@ -82,13 +82,21 @@ export const TOOL_SCHEMAS: ToolSchema[] = [
   {
     name: 'get_month_transactions',
     description:
-      'Call this when the user asks to see individual transactions or wants to find a specific one. Returns up to 50 transactions for the month, newest first.',
+      'Call this when the user asks to see individual transactions or wants to find a specific one. Returns a page of transactions for the month, newest first (default 50, maximum 100). Follow next_offset while has_more is true to read the complete month before duplicate checks. total_count is the exact month count at the time of each read; if it changes between pages, restart and do not write based on a partial read.',
     input_schema: {
       type: 'object',
       properties: {
         month: {
           type: 'string',
           description: "Month as YYYY-MM. Omit for the current month.",
+        },
+        offset: {
+          type: 'integer', minimum: 0, maximum: 2147483547,
+          description: 'Zero-based row offset. Omit for 0; use next_offset until has_more is false.',
+        },
+        limit: {
+          type: 'integer', minimum: 1, maximum: 100,
+          description: 'Page size. Omit for 50; maximum 100.',
         },
       },
     },

@@ -80,6 +80,7 @@ import {
   findOrCreateCategory,
   getAccounts,
   getTransactionsForMonth,
+  getTransactionsPageForMonth,
   summariseMonth,
   totalsByCategory,
   updateAccount,
@@ -324,12 +325,17 @@ export async function executeTool(
 
     case 'get_month_transactions': {
       const month = monthFrom(input)
-      const rows = await getTransactionsForMonth(month, db)
+      const { rows, totalCount, offset, limit } = await getTransactionsPageForMonth(month, input, db)
+      const nextOffset = offset + rows.length
       return JSON.stringify({
         month,
-        total_count: rows.length,
-        showing: Math.min(rows.length, 50),
-        transactions: rows.slice(0, 50).map((t) => ({
+        total_count: totalCount,
+        showing: rows.length,
+        offset,
+        limit,
+        has_more: nextOffset < totalCount,
+        next_offset: nextOffset < totalCount ? nextOffset : null,
+        transactions: rows.map((t) => ({
           id: t.id,
           date: t.occurred_on,
           direction: t.direction,
