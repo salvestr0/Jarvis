@@ -481,6 +481,31 @@ export const TOOL_SCHEMAS: ToolSchema[] = [
     },
   },
   {
+    name: 'update_transaction',
+    description:
+      'Call this when the user wants to fix a transaction’s note or category (e.g. replacing a gibberish note or recategorising an expense). Only pass the fields that change. Get the transaction_id from get_month_transactions first.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        transaction_id: {
+          type: 'string',
+          description: 'The id from get_month_transactions',
+        },
+        category: {
+          type: 'string',
+          description:
+            'New category name like "Food", "Groceries", "Entertainment". Reuses an existing category or creates it. Omit to leave unchanged.',
+        },
+        note: {
+          type: 'string',
+          description:
+            'New short note (max 280 chars). Pass an empty string "" to clear the note. Omit to leave unchanged.',
+        },
+      },
+      required: ['transaction_id'],
+    },
+  },
+  {
     name: 'create_task',
     description:
       'Call this when the user wants to add a task or to-do ("remind me to renew insurance").',

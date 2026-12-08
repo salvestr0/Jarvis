@@ -17,6 +17,7 @@ export const TOOL_GROUPS = {
     'get_month_summary',
     'get_month_transactions',
     'log_transaction',
+    'update_transaction',
     'delete_transaction',
     'get_accounts',
     'create_account',

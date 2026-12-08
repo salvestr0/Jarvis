@@ -26,6 +26,7 @@
 export const ACTION_TOOLS: ReadonlySet<string> = new Set([
   // money / tracker writes
   'log_transaction',
+  'update_transaction',
   'log_recurring_payment',
   'create_recurring',
   'update_recurring',

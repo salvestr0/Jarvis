@@ -79,11 +79,13 @@ import {
   deleteTransaction,
   findOrCreateCategory,
   getAccounts,
+  getTransactionById,
   getTransactionsForMonth,
   getTransactionsPageForMonth,
   summariseMonth,
   totalsByCategory,
   updateAccount,
+  updateTransaction,
 } from '@/lib/queries/money'
 import {
   createProject,
@@ -865,6 +867,69 @@ export async function executeTool(
           amount: money(parsed.cents),
           category: categoryName,
           note,
+        },
+      })
+    }
+
+    case 'update_transaction': {
+      const id = requiredString(input, 'transaction_id')
+      const hasCategory = input.category !== undefined
+      const hasNote = input.note !== undefined
+      if (!hasCategory && !hasNote) {
+        throw new Error('Provide at least one of category or note to update.')
+      }
+
+      let categoryName: string | null = null
+      if (hasCategory) {
+        categoryName = requiredString(input, 'category')
+        if (categoryName.length > 40) {
+          throw new Error('category is too long (40 max).')
+        }
+      }
+
+      let nextNote: string | null = null
+      if (hasNote) {
+        if (typeof input.note !== 'string') {
+          throw new Error('note must be a string.')
+        }
+        const trimmed = input.note.trim()
+        if (trimmed.length > 280) {
+          throw new Error('note is too long (280 max).')
+        }
+        nextNote = trimmed === '' ? null : trimmed
+      }
+
+      const existing = await getTransactionById(id, db)
+      if (!existing) {
+        throw new Error('No transaction found with that id. Call get_month_transactions first.')
+      }
+
+      const nextCategoryId = categoryName
+        ? await findOrCreateCategory(categoryName, existing.direction, db)
+        : existing.category_id
+      const resolvedNote = hasNote ? nextNote : existing.note
+
+      await updateTransaction(
+        id,
+        {
+          occurred_on: existing.occurred_on,
+          direction: existing.direction,
+          amount_cents: existing.amount_cents,
+          category_id: nextCategoryId,
+          account_id: existing.account_id,
+          note: resolvedNote,
+        },
+        db
+      )
+
+      return JSON.stringify({
+        updated: {
+          id,
+          date: existing.occurred_on,
+          direction: existing.direction,
+          amount: money(existing.amount_cents),
+          category: hasCategory ? categoryName : existing.category_name,
+          note: resolvedNote,
         },
       })
     }

@@ -159,6 +159,41 @@ export async function getTransactionsForMonth(
   }))
 }
 
+export async function getTransactionById(
+  id: string,
+  db?: Db
+): Promise<TransactionRow | null> {
+  const supabase = db?.client ?? (await createClient())
+
+  let query = supabase
+    .from('transactions')
+    .select(
+      'id, occurred_on, direction, amount_cents, currency, category_id, account_id, note, categories(name), accounts(name)'
+    )
+    .eq('id', id)
+
+  if (db) query = query.eq('user_id', db.userId)
+
+  const { data, error } = await query.maybeSingle()
+
+  if (error) throw new Error(`Could not load transaction: ${error.message}`)
+  if (!data) return null
+
+  const t = data as unknown as RawTransaction
+  return {
+    id: t.id,
+    occurred_on: t.occurred_on,
+    direction: t.direction,
+    amount_cents: t.amount_cents,
+    currency: t.currency,
+    category_id: t.category_id,
+    account_id: t.account_id,
+    note: t.note,
+    category_name: t.categories?.name ?? null,
+    account_name: t.accounts?.name ?? null,
+  }
+}
+
 /** A bounded read for MCP; unlike the UI read, never infer totals from a capped body. */
 export async function getTransactionsPageForMonth(
   month: string,
@@ -347,12 +382,17 @@ export async function createTransaction(
 
 export async function updateTransaction(
   id: string,
-  input: TransactionInput
+  input: TransactionInput,
+  db?: Db
 ): Promise<void> {
-  const supabase = await createClient()
-  const { error } = await supabase.from('transactions').update(input).eq('id', id)
+  const supabase = db?.client ?? (await createClient())
+  let query = supabase.from('transactions').update(input).eq('id', id)
+  if (db) query = query.eq('user_id', db.userId)
+  const { data, error } = await query.select('id')
 
   if (error) throw new Error(`Could not update: ${error.message}`)
+  if (!data || data.length === 0)
+    throw new Error('No transaction found with that id.')
 }
 
 export async function deleteTransaction(id: string, db?: Db): Promise<void> {

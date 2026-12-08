@@ -46,6 +46,7 @@ const CORE_MCP_TOOL_NAMES = [
   'search_email',
   'get_email',
   'log_transaction',
+  'update_transaction',
   'create_task',
   'set_task_done',
   'create_goal',

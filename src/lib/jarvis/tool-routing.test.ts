@@ -33,10 +33,11 @@ test('plain conversation receives only the three cross-domain tools', () => {
 test('simple expense request sees finance tools, not the entire product', () => {
   const selected = names('Log S$5.70 for lunch as Food')
   assert.ok(selected.includes('log_transaction'))
+  assert.ok(selected.includes('update_transaction'))
   assert.ok(selected.includes('get_month_summary'))
   assert.ok(!selected.includes('create_task'))
   assert.ok(!selected.includes('create_calendar_event'))
-  assert.ok(selected.length <= 13)
+  assert.ok(selected.length <= 14)
   assert.ok(names('Log 5.70 lunch').includes('log_transaction'))
 })
 

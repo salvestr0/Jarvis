@@ -69,18 +69,18 @@ How a message flows:
 
 ```
 Telegram → Hermes Cloud gateway       user-id allowlist, sessions, voice
-         → Jarvis MCP on Vercel       bearer-authenticated, 17 tools
+         → Jarvis MCP on Vercel       bearer-authenticated, 18 tools
          → src/lib/queries/*          scoped deterministic reads and writes
 ```
 
-The MCP surface includes the 15 core finance/task tools plus read-only Gmail
+The MCP surface includes the 16 core finance/task tools plus read-only Gmail
 search and message retrieval. Email sending, drafting, deletion, and mutation
 are not exposed to Hermes.
 
 The tools: `get_net_worth`, `get_net_worth_history`, `get_month_summary`,
 `get_month_transactions`, `get_recurring`, `get_holdings`, `get_goals`,
-`get_tasks`, `get_jobs`, `get_projects`, `log_transaction`, `create_task`,
-`set_task_done`, `create_goal`, `set_goal_status`. Each one is a thin schema
+`get_tasks`, `get_jobs`, `get_projects`, `log_transaction`, `update_transaction`,
+`create_task`, `set_task_done`, `create_goal`, `set_goal_status`. Each one is a thin schema
 over an existing function in `src/lib/queries/` — the payoff of never letting
 data access live inside a page.
 
